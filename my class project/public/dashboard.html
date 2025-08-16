@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber 400 - User Dashboard</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background: #f9f9f9;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        h1, h2 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+        .card {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        .card a {
+            color: #007bff;
+            text-decoration: none;
+        }
+        .card a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Welcome, <span id="username"></span>!</h1>
+        <div class="section">
+            <h2>Your Dashboard</h2>
+            <p>Email: <span id="email"></span></p>
+            <button onclick="logout()">Logout</button>
+        </div>
+        <div class="section">
+            <h2>Recent Posts</h2>
+            <div id="posts-list"></div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+
+        // Check if user is logged in
+        async function checkUser() {
+            if (!token) return window.location.href = '/login.html';
+            try {
+                const res = await fetch('/api/auth/me', {
+                    headers: { 'Authorization': `Bearer ${token}` },
+                });
+                const user = await res.json();
+                document.getElementById('username').textContent = user.username;
+                document.getElementById('email').textContent = user.email;
+            } catch (err) {
+                window.location.href = '/login.html';
+            }
+        }
+        checkUser();
+
+        // Load Posts
+        async function loadPosts() {
+            try {
+                const res = await fetch('/api/posts');
+                const posts = await res.json();
+                const postsList = document.getElementById('posts-list');
+                postsList.innerHTML = posts.map(post => `
+                    <div class="card">
+                        <h3>${post.title}</h3>
+                        <p>${post.content.substring(0, 100)}...</p>
+                        <a href="/blog/${post._id}">Read More</a>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error('Error loading posts:', err);
+            }
+        }
+        loadPosts();
+
+        // Logout
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>
